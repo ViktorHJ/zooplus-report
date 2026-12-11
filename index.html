@@ -299,7 +299,7 @@ footer{max-width:1180px;margin:0 auto;color:var(--muted);font-size:.83rem;paddin
     var matches = allItems.filter(function(x){ return matchesTokens(x._normTitle, tokens); });
     lastHomeMatches = matches;
     if(!matches.length){
-      var scopeText = allItems.length > 0 ? ('in this report's ' + allItems.length + ' ranked products') : 'in this report';
+      var scopeText = allItems.length > 0 ? ('in this report\'s ' + allItems.length + ' ranked products') : 'in this report';
       verdictWrap.hidden = false;
       verdictWrap.innerHTML = '<div style="padding-top:.65rem;border-top:1px solid var(--line);font-size:.88rem;color:var(--muted)">No exact match for <b>' + esc(query) + '</b> ' + esc(scopeText) + '. Try searching by brand below in the full table.</div>';
       return;
