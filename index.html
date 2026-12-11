@@ -200,53 +200,75 @@ footer{max-width:1180px;margin:0 auto;color:var(--muted);font-size:.83rem;paddin
   function openProductDrawer(id){
     var item = DATA[id];
     if(!item) return;
+
     var compRows = (item.comp || []).map(function(r){
-      var af = r[1] == null ? '–' : Number(r[1]).toFixed(r[0].indexOf('Calcium')===0||r[0].indexOf('Phosphorus')===0 ? 2 : 1);
-      var dm = r[2] == null ? '–' : Number(r[2]).toFixed(r[0].indexOf('Calcium')===0||r[0].indexOf('Phosphorus')===0 ? 2 : 1);
-      return '<tr><th scope="row">' + esc(r[0]) + '</th><td class="num">' + af + '</td><td class="num">' + dm + '</td></tr>';
+        var isMineral = r[0].indexOf('Calcium') === 0 || r[0].indexOf('Phosphorus') === 0;
+        var af = r[1] == null || r[1] === '' ? '–' : Number(r[1]).toFixed(isMineral ? 2 : 1);
+        var dm = r[2] == null || r[2] === '' ? '–' : Number(r[2]).toFixed(isMineral ? 2 : 1);
+        return '<tr><th scope="row">' + esc(r[0]) + '</th><td class="num">' + af + '</td><td class="num">' + dm + '</td></tr>';
     }).join('');
 
     var reasonsHtml = (item.reasons || []).map(function(r){
-      var cls = r.label === 'Incomplete nutrition data' ? 'reason-item reason-warn' : (r.delta < 0 ? 'reason-item reason-neg' : 'reason-item reason-pos');
-      var sign = (r.delta >= 0 ? '+' : '') + r.delta.toFixed(2).replace(/\.?0+$/, '');
-      return '<div class="' + cls + '"><b>' + esc(r.label) + ' (' + sign + ')</b><br>' + esc(r.detail) + '</div>';
+        var deltaNum = Number(r.delta || 0);
+        var cls = r.label === 'Incomplete nutrition data'
+        ? 'reason-item reason-warn'
+        : (deltaNum < 0 ? 'reason-item reason-neg' : 'reason-item reason-pos');
+        var sign = (deltaNum >= 0 ? '+' : '') + deltaNum.toFixed(2).replace(/\.?0+$/, '');
+        return '<div class="' + cls + '"><b>' + esc(r.label) + ' (' + sign + ')</b><br>' + esc(r.detail) + '</div>';
     }).join('');
 
     var variantsHtml = '';
-    if(item.variants && item.variants.length > 1){
-      variantsHtml = '<div class="drawer-sec"><p class="panel-title">Deduplicated Pack Sizes &amp; Variants (' + item.variants.length + ')</p><ul style="margin:0;padding-left:1.1rem;font-size:.83rem;display:grid;gap:.35rem">' +
+    if(Array.isArray(item.variants) && item.variants.length > 1){
+        variantsHtml =
+        '<div class="drawer-sec"><p class="panel-title">Deduplicated Pack Sizes &amp; Variants (' + item.variants.length + ')</p>' +
+        '<ul style="margin:0;padding-left:1.1rem;font-size:.83rem;display:grid;gap:.35rem">' +
         item.variants.map(function(v){
-          var scoreBadge = (typeof v.score === 'number' && !isNaN(v.score)) ? ' <span class="muted">· <b>' + v.score.toFixed(1) + '/10</b></span>' : '';
-          var vid = v.id || item.id;
-          var isCurrent = vid === item.id;
-          var inspectBtn = isCurrent
-            ? '<span class="muted" style="font-size:.75rem;margin-left:.3rem">(viewing)</span>'
+            var vid = v.id || item.id;
+            var isCurrent = vid === item.id;
+            var scoreBadge = (v.score != null && !isNaN(Number(v.score)))
+            ? ' <span class="muted">· <b>' + Number(v.score).toFixed(1) + '/10</b></span>'
+            : '';
+            var actionHtml = isCurrent
+            ? ' <span class="muted" style="font-size:.75rem;margin-left:.3rem">(viewing)</span>'
             : ' <button type="button" class="inspect-btn" style="font-size:.76rem;margin-left:.25rem" data-inspect="' + esc(vid) + '">Inspect →</button>';
-          var extLink = v.url ? ' <a href="' + esc(v.url) + '" target="_blank" rel="noopener" title="Open on Zooplus" style="font-size:.75rem;margin-left:.2rem">↗</a>' : '';
-          return '<li><b>' + esc(v.title) + '</b> — <b>DKK ' + Number(v.price).toFixed(2) + '/kg</b>' + scoreBadge + inspectBtn + extLink + '</li>';
-        }).join('') + '</ul></div>';
+            var extLink = v.url
+            ? ' <a href="' + esc(v.url) + '" target="_blank" rel="noopener" title="Open on Zooplus" style="font-size:.75rem;margin-left:.2rem">↗</a>'
+            : '';
+            return '<li><b>' + esc(v.title) + '</b> — <b>DKK ' + Number(v.price).toFixed(2) + '/kg</b>' + scoreBadge + actionHtml + extLink + '</li>';
+        }).join('') +
+        '</ul></div>';
     }
 
     var body =
-      '<p style="margin:0 0 .85rem;font-size:.9rem"><b>Track:</b> ' + esc(item.trackLabel) + ' &nbsp;·&nbsp; <b>Score:</b> ' + item.score.toFixed(1) + '/10 &nbsp;·&nbsp; <b>DKK ' + item.price.toFixed(2) + '/kg</b>' +
-      (item.url ? ' &nbsp;·&nbsp; <a href="' + esc(item.url) + '" target="_blank" rel="noopener">View on Zooplus ↗</a>' : '') + '</p>' +
-      '<div class="drawer-sec"><p class="panel-title">Holistic Score Breakdown</p>' + reasonsHtml +
-      '<p class="fine"><b>Taurine:</b> ' + esc(item.taurine) + '</p></div>' +
-      '<div class="drawer-sec"><p class="panel-title">Nutrition Breakdown (As Served vs. Water-Free)</p>' +
-      '<table class="comp"><thead><tr><th>Nutrient</th><th class="num">As served</th><th class="num">Water-free</th></tr></thead><tbody>' + compRows + '</tbody></table></div>' +
-      variantsHtml +
-      '<div class="drawer-sec"><p class="panel-title">Declared Ingredients</p><p class="ingredients">' + esc(item.ingredients) + '</p></div>';
+        '<p style="margin:0 0 .85rem;font-size:.9rem"><b>Track:</b> ' + esc(item.trackLabel || '') +
+        ' &nbsp;·&nbsp; <b>Score:</b> ' + Number(item.score).toFixed(1) + '/10' +
+        ' &nbsp;·&nbsp; <b>DKK ' + Number(item.price).toFixed(2) + '/kg</b>' +
+        (item.url ? ' &nbsp;·&nbsp; <a href="' + esc(item.url) + '" target="_blank" rel="noopener">View on Zooplus ↗</a>' : '') + '</p>' +
+        '<div class="drawer-sec"><p class="panel-title">Holistic Score Breakdown</p>' +
+        (reasonsHtml || '<p class="fine">No breakdown reasons recorded.</p>') +
+        '<p class="fine"><b>Taurine:</b> ' + esc(item.taurine || 'Not published') + '</p></div>' +
+        '<div class="drawer-sec"><p class="panel-title">Nutrition Breakdown (As Served vs. Water-Free)</p>' +
+        '<table class="comp"><thead><tr><th>Nutrient</th><th class="num">As served</th><th class="num">Water-free</th></tr></thead><tbody>' +
+        compRows + '</tbody></table></div>' +
+        variantsHtml +
+        '<div class="drawer-sec"><p class="panel-title">Declared Ingredients</p><p class="ingredients">' +
+        esc(item.ingredients || 'Not listed') + '</p></div>';
 
-    openDrawer(item.title, body);
+    drawerTitle.textContent = item.title || 'Lab Sheet';
+    drawerBody.innerHTML = body;
+    backdrop.hidden = false;
+    drawer.hidden = false;
+    drawer.scrollTop = 0;
+}
+
+document.addEventListener('click', function(e){
+  var btn = e.target.closest('[data-inspect]');
+  if(btn){
+    e.preventDefault();
+    openProductDrawer(btn.getAttribute('data-inspect'));
   }
+});
 
-  document.addEventListener('click', function(e){
-    var btn = e.target.closest('[data-inspect]');
-    if(btn){
-      e.preventDefault();
-      openProductDrawer(btn.getAttribute('data-inspect'));
-    }
-  });
 
   var methodBtn = document.getElementById('open-method');
   if(methodBtn){
